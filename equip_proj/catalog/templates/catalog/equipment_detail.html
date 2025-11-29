@@ -1,0 +1,33 @@
+{% extends "catalog/base.html" %}
+{% block content %}
+<h3>{{ equipment.name }}</h3>
+<p><strong>Тип:</strong> {{ equipment.type.name }}</p>
+<p><strong>Серийный номер:</strong> {{ equipment.serial_number }}</p>
+<p><strong>Площадка / Цех:</strong> {{ equipment.site }}{% if equipment.workshop %} / {{ equipment.workshop.name }}{% endif %}</p>
+
+<h5>Характеристики</h5>
+<ul>
+  {% for k,v in equipment.attributes.items %}
+    <li><strong>{{ k }}:</strong> {{ v }}</li>
+  {% empty %}
+    <li>Характеристики не заданы</li>
+  {% endfor %}
+</ul>
+
+<h5>Паспорта / сканы</h5>
+<ul>
+  {% for p in equipment.passports.all %}
+    <li>
+      <a href="{{ p.file.url }}" target="_blank">{{ p.file.name|slice:":40" }}</a>
+      <a class="btn btn-sm btn-danger" href="{% url 'passport_delete' p.pk %}">Удалить</a>
+    </li>
+  {% empty %}
+    <li>Нет</li>
+  {% endfor %}
+</ul>
+
+<hr>
+<a href="{% url 'equipment_edit' equipment.pk %}" class="btn btn-primary">Редактировать</a>
+<a href="{% url 'equipment_delete' equipment.pk %}" class="btn btn-danger">Удалить</a>
+
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "catalog/base.html" %}
+{% block content %}
+<form method="get" class="row g-2 mb-3">
+  <div class="col-auto">
+    <input name="q" value="{{ request.GET.q }}" class="form-control" placeholder="Поиск по имени, серийному или характеристикам">
+  </div>
+
+  <div class="col-auto">
+    <select name="type" class="form-select">
+      <option value="">— Все типы —</option>
+      {% for t in types %}
+        <option value="{{ t.pk }}" {% if request.GET.type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="col-auto">
+    <select name="site" class="form-select">
+      <option value="">— Все площадки —</option>
+      {% for s in sites %}
+        <option value="{{ s.pk }}" {% if request.GET.site == s.pk|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="col-auto">
+    <button class="btn btn-outline-primary">Поиск</button>
+  </div>
+</form>
+
+<table class="table table-sm">
+  <thead><tr><th>Название</th><th>Тип</th><th>Площадка/Цех</th><th></th></tr></thead>
+  <tbody>
+  {% for e in object_list %}
+    <tr>
+      <td><a href="{% url 'equipment_detail' e.pk %}">{{ e.name }}</a></td>
+      <td>{{ e.type.name }}</td>
+      <td>{{ e.site }}{% if e.workshop %} / {{ e.workshop.name }}{% endif %}</td>
+      <td>
+        <a href="{% url 'equipment_edit' e.pk %}" class="btn btn-sm btn-secondary">Редактировать</a>
+      </td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="4">Пусто</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

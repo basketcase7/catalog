@@ -1,0 +1,141 @@
+{% extends "catalog/base.html" %}
+{% block content %}
+<h3>{% if eq %}Редактировать{% else %}Добавить{% endif %} оборудование</h3>
+
+<h5>Дополнительные характеристики</h5>
+<div id="extra-chars"></div>
+
+<button type="button" class="btn btn-sm btn-outline-success mb-3" id="add-char-btn">
+  + Добавить характеристику
+</button>
+
+<form method="post" enctype="multipart/form-data" id="eq-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="mb-3">
+    {{ form.name.label_tag }}{{ form.name }}
+  </div>
+  <div class="mb-3">
+    {{ form.type.label_tag }}
+    <select id="id_type" name="type" class="form-select">
+      <option value="">— выберите тип —</option>
+      {% for t in types %}
+        <option value="{{ t.pk }}" data-chars="{{ t.characteristic_names|escapejs }}" {% if form.instance.type_id == t.pk %}selected{% endif %}>
+          {{ t.name }}
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="mb-3">
+    {{ form.site.label_tag }}{{ form.site }}
+  </div>
+  <div class="mb-3">
+    {{ form.workshop.label_tag }}{{ form.workshop }}
+  </div>
+  <div class="mb-3">
+    {{ form.serial_number.label_tag }}{{ form.serial_number }}
+  </div>
+
+  <h5>Характеристики</h5>
+  <div id="char-list" class="mb-3"></div>
+
+  <input type="hidden" name="attributes_json" id="id_attributes_json" value='{{ form.initial.attributes_json|default_if_none:"{}" }}'>
+
+  <div class="mb-3">
+    <label>Добавить сканы паспортов (pdf/jpg/png)</label>
+    <input type="file" name="passports" multiple class="form-control">
+  </div>
+
+  <button class="btn btn-primary" type="submit">Сохранить</button>
+</form>
+
+<script>
+(function(){
+  const typeSelect = document.getElementById('id_type');
+  const charList = document.getElementById('char-list');
+  const attributesInput = document.getElementById('id_attributes_json');
+
+  // Начальные данные (если редактируем)
+  const existingAttributes = JSON.parse(attributesInput.value || "{}");
+
+  function renderFieldsForType(str){
+    charList.innerHTML = "";
+    if(!str) return;
+    const names = str.split(',').map(s=>s.trim()).filter(Boolean);
+    names.forEach(name=>{
+      const div = document.createElement('div');
+      div.className = 'input-group mb-2';
+      div.innerHTML = `
+        <span class="input-group-text" style="min-width:180px">${name}</span>
+        <input type="text" class="form-control char-input" data-name="${name}" value="${existingAttributes[name] || ''}">
+      `;
+      charList.appendChild(div);
+    });
+  }
+
+  // при изменении типа
+  typeSelect && typeSelect.addEventListener('change', function(){
+    const chars = this.selectedOptions[0] ? this.selectedOptions[0].dataset.chars : "";
+    renderFieldsForType(chars);
+  });
+
+  // если редактируем — отрисовать текущий тип
+  if(typeSelect && typeSelect.value){
+    const sel = typeSelect.selectedOptions[0];
+    renderFieldsForType(sel ? sel.dataset.chars : "");
+  }
+
+  document.getElementById('eq-form').addEventListener('submit', function(e){
+    const pairs = {};
+
+    // существующие характеристики
+    document.querySelectorAll('.char-input').forEach(inp => {
+        const name = inp.dataset.name;
+        const val = inp.value.trim();
+        if (val) pairs[name] = val;
+    });
+
+    // новые добавленные вручную
+    const names = document.querySelectorAll('.char-new-name');
+    const values = document.querySelectorAll('.char-new-value');
+
+    for (let i = 0; i < names.length; i++) {
+        const n = names[i].value.trim();
+        const v = values[i].value.trim();
+        if (n && v) pairs[n] = v;
+    }
+
+    attributesInput.value = JSON.stringify(pairs);
+});
+
+})();
+document.getElementById("add-char-btn").addEventListener("click", function() {
+    const extra = document.getElementById("extra-chars");
+
+    const div = document.createElement("div");
+    div.className = "row g-2 mb-2";
+
+    div.innerHTML = `
+        <div class="col-4">
+            <input type="text" class="form-control char-new-name" placeholder="Название">
+        </div>
+        <div class="col-6">
+            <input type="text" class="form-control char-new-value" placeholder="Значение">
+        </div>
+        <div class="col-2">
+            <button type="button" class="btn btn-danger btn-sm remove-char">X</button>
+        </div>
+    `;
+
+    extra.appendChild(div);
+});
+
+// Удаление строки
+document.addEventListener("click", function(e) {
+    if (e.target.classList.contains("remove-char")) {
+        e.target.closest(".row").remove();
+    }
+});
+</script>
+{% endblock %}
